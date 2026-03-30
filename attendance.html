@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(135deg,#0f2027,#2c5364);
+    color: white;
+}
+
+.banner {
+    background: linear-gradient(135deg,#00c6ff,#0072ff);
+    padding: 20px;
+    text-align:center;
+}
+
+.card {
+    background:white;
+    color:black;
+    margin:10px;
+    padding:10px;
+    border-radius:10px;
+}
+
+button { padding:6px; margin:3px; }
+.present { background:green; color:white; }
+.absent { background:red; color:white; }
+
+img { border-radius:8px; }
+
+#mainApp,#profilePage { display:none; }
+</style>
+</head>
+
+<body>
+
+<div class="banner">
+<h1>Cybersecurity Class 2026</h1>
+</div>
+
+<div class="card" id="loginBox">
+<h3>Login</h3>
+<input id="user" placeholder="Username"><br>
+<input id="pass" type="password" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+</div>
+
+<div id="mainApp">
+
+<div class="card">
+<h3 id="date"></h3>
+<input id="search" placeholder="Search..." onkeyup="searchStudent()">
+<h3 id="stats"></h3>
+</div>
+
+<div class="card" id="adminPanel" style="display:none;">
+<h3>Add Student</h3>
+<input id="newID" placeholder="ID">
+<input id="newName" placeholder="Name">
+<input id="newPhone" placeholder="Phone">
+<input type="file" id="newPhoto">
+<button onclick="addStudent()">Add</button>
+</div>
+
+<div class="card">
+<table id="table" border="1" width="100%">
+<thead>
+<tr>
+<th>Photo</th>
+<th>ID</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Status</th>
+<th>Profile</th>
+<th>Delete</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+</div>
+
+<div id="profilePage" class="card">
+<img id="pPhoto" width="120"><br>
+<h2 id="pName"></h2>
+<p id="pID"></p>
+<p id="pPhone"></p>
+<button onclick="back()">Back</button>
+</div>
+
+<script>
+
+let role="";
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+function saveStudents(){
+localStorage.setItem("students",JSON.stringify(students));
+}
+
+// LOGIN
+function login(){
+if(user.value==="admin" && pass.value==="admin123"){
+role="admin"; adminPanel.style.display="block";
+}
+else if(user.value==="classrep" && pass.value==="1234"){
+role="rep";
+}
+else return alert("Wrong login");
+
+loginBox.style.display="none";
+mainApp.style.display="block";
+loadTable();
+}
+
+// DATE
+date.innerHTML = new Date().toDateString();
+
+// LOAD TABLE
+function loadTable(){
+let tbody=document.querySelector("#table tbody");
+tbody.innerHTML="";
+
+students.forEach((s,i)=>{
+let row=tbody.insertRow();
+
+row.insertCell(0).innerHTML = s.photo ? `<img src="${s.photo}" width="40">` : "";
+row.insertCell(1).innerHTML=s.id;
+row.insertCell(2).innerHTML=s.name;
+row.insertCell(3).innerHTML=s.phone||"-";
+
+let btn=document.createElement("button");
+btn.innerHTML="Absent";
+btn.className="absent";
+
+btn.onclick=()=>{
+btn.innerHTML = btn.innerHTML==="Absent"?"Present":"Absent";
+btn.className = btn.innerHTML==="Present"?"present":"absent";
+calculateStats();
+};
+
+row.insertCell(4).appendChild(btn);
+
+let view=document.createElement("button");
+view.innerHTML="View";
+view.onclick=()=>openProfile(s);
+row.insertCell(5).appendChild(view);
+
+let del=document.createElement("button");
+del.innerHTML="Delete";
+
+del.onclick=()=>{
+if(confirm("Delete?")){
+students.splice(i,1);
+saveStudents();
+loadTable();
+}
+};
+
+row.insertCell(6).appendChild(del);
+
+});
+
+calculateStats();
+}
+
+// ADD STUDENT
+function addStudent(){
+let file=newPhoto.files[0];
+
+let reader=new FileReader();
+reader.onload=(e)=>{
+students.push({
+id:newID.value,
+name:newName.value,
+phone:newPhone.value,
+photo:e.target.result
+});
+saveStudents();
+loadTable();
+};
+
+if(file) reader.readAsDataURL(file);
+else{
+students.push({id:newID.value,name:newName.value,phone:newPhone.value});
+saveStudents();
+loadTable();
+}
+
+newID.value=""; newName.value=""; newPhone.value="";
+}
+
+// SEARCH
+function searchStudent(){
+let val=search.value.toLowerCase();
+document.querySelectorAll("#table tbody tr").forEach(r=>{
+r.style.display=r.innerText.toLowerCase().includes(val)?"":"none";
+});
+}
+
+// PROFILE
+function openProfile(s){
+mainApp.style.display="none";
+profilePage.style.display="block";
+
+pName.innerText=s.name;
+pID.innerText="ID: "+s.id;
+pPhone.innerText="Phone: "+(s.phone||"-");
+pPhoto.src=s.photo||"";
+}
+
+function back(){
+profilePage.style.display="none";
+mainApp.style.display="block";
+}
+
+// STATS
+function calculateStats(){
+let total=students.length;
+let present=document.querySelectorAll(".present").length;
+let percent= total? Math.round((present/total)*100):0;
+
+stats.innerText=`Present: ${present}/${total} (${percent}%)`;
+}
+
+</script>
+
+</body>
+</html>
